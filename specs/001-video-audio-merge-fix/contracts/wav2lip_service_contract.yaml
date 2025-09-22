@@ -1,0 +1,608 @@
+openapi: 3.0.3
+info:
+  title: Enhanced Wav2Lip Service API
+  description: Professional-grade lip synchronization API for seamless dubbing
+  version: 1.2.0
+  contact:
+    name: Dubbing System API
+    url: http://localhost:8000
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+paths:
+  /api/lip-sync/process:
+    post:
+      summary: Process video with professional lip synchronization
+      description: |
+        Performs professional-grade Wav2Lip processing with real trained models,
+        advanced face detection, and quality validation for perfect audio-visual sync.
+        Supports "mükemmel bir uyum" (perfect harmony) requirement.
+      operationId: processLipSync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LipSyncRequest'
+            example:
+              video_path: "/uploads/original_video.mp4"
+              audio_path: "/uploads/turkish_audio.mp3"
+              output_path: "/downloads/synced_video.mp4"
+              quality_level: "professional"
+              enhance_quality: true
+              gpu_acceleration: true
+      responses:
+        '202':
+          description: Processing started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingResponse'
+              example:
+                task_id: "lip-sync-12345"
+                status: "queued"
+                message: "Lip sync işlemi başlatıldı"
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "validation_error"
+                message: "Video dosyası bulunamadı"
+                details:
+                  field: "video_path"
+                  constraint: "File must exist and be readable"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/lip-sync/status/{task_id}:
+    get:
+      summary: Get processing status and quality metrics
+      description: |
+        Returns detailed processing status including quality metrics,
+        face detection results, and real-time progress updates.
+      operationId: getLipSyncStatus
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "lip-sync-12345"
+      responses:
+        '200':
+          description: Status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcessingStatus'
+              example:
+                task_id: "lip-sync-12345"
+                status: "lip_syncing"
+                progress: 0.75
+                current_step: "Wav2Lip ile ağız hareketleri senkronize ediliyor..."
+                eta_minutes: 2.5
+                sync_metrics:
+                  sync_loss: 0.18
+                  confidence_score: 0.85
+                  quality_grade: "good"
+                  quality_description: "İyi senkronizasyon kalitesi"
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/face-detection/analyze:
+    post:
+      summary: Analyze video for face detection suitability
+      description: |
+        Performs comprehensive face detection analysis to determine
+        video suitability for professional lip synchronization.
+      operationId: analyzeFaceDetection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaceAnalysisRequest'
+      responses:
+        '200':
+          description: Analysis completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaceAnalysisResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/quality/validate:
+    post:
+      summary: Validate sync quality metrics
+      description: |
+        Validates processing results against professional quality standards
+        and provides recommendations for improvement.
+      operationId: validateQuality
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualityValidationRequest'
+      responses:
+        '200':
+          description: Quality validation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityValidationResponse'
+
+components:
+  schemas:
+    LipSyncRequest:
+      type: object
+      required:
+        - video_path
+        - audio_path
+        - output_path
+      properties:
+        video_path:
+          type: string
+          description: Path to input video file
+          example: "/uploads/original_video.mp4"
+        audio_path:
+          type: string
+          description: Path to Turkish audio file for synchronization
+          example: "/uploads/turkish_audio.mp3"
+        output_path:
+          type: string
+          description: Desired output path for synchronized video
+          example: "/downloads/synced_video.mp4"
+        quality_level:
+          type: string
+          enum: ["professional", "good", "acceptable"]
+          default: "good"
+          description: Target quality level for processing
+        enhance_quality:
+          type: boolean
+          default: true
+          description: Enable Real-ESRGAN quality enhancement
+        gpu_acceleration:
+          type: boolean
+          default: true
+          description: Use GPU acceleration if available
+        face_detection_method:
+          type: string
+          enum: ["mediapipe", "opencv", "mtcnn"]
+          default: "mediapipe"
+          description: Face detection algorithm to use
+
+    ProcessingResponse:
+      type: object
+      required:
+        - task_id
+        - status
+        - message
+      properties:
+        task_id:
+          type: string
+          description: Unique task identifier
+          example: "lip-sync-12345"
+        status:
+          $ref: '#/components/schemas/ProcessingStatusEnum'
+        message:
+          type: string
+          description: Human-readable status message in Turkish
+          example: "Lip sync işlemi başlatıldı"
+
+    ProcessingStatus:
+      type: object
+      required:
+        - task_id
+        - status
+        - progress
+        - current_step
+      properties:
+        task_id:
+          type: string
+          example: "lip-sync-12345"
+        status:
+          $ref: '#/components/schemas/ProcessingStatusEnum'
+        progress:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Completion progress (0.0 to 1.0)
+          example: 0.75
+        current_step:
+          type: string
+          description: Current processing step in Turkish
+          example: "Wav2Lip ile ağız hareketleri senkronize ediliyor..."
+        eta_minutes:
+          type: number
+          format: float
+          nullable: true
+          description: Estimated time remaining in minutes
+          example: 2.5
+        video_duration:
+          type: number
+          format: float
+          description: Total video duration in seconds
+          example: 180.5
+        processed_frames:
+          type: integer
+          description: Number of frames processed so far
+          example: 1350
+        total_frames:
+          type: integer
+          description: Total frames to process
+          example: 1800
+        sync_metrics:
+          $ref: '#/components/schemas/SyncQualityMetrics'
+        face_detection_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaceDetectionResult'
+        error_message:
+          type: string
+          nullable: true
+          description: Error message if processing failed
+        retry_count:
+          type: integer
+          description: Number of retry attempts made
+          example: 0
+
+    ProcessingStatusEnum:
+      type: string
+      enum:
+        - "queued"
+        - "downloading" 
+        - "extracting_audio"
+        - "transcribing"
+        - "translating"
+        - "generating_tts"
+        - "detecting_faces"
+        - "lip_syncing"
+        - "enhancing_quality"
+        - "optimizing"
+        - "completed"
+        - "failed"
+        - "cancelled"
+      description: Current processing stage
+
+    SyncQualityMetrics:
+      type: object
+      required:
+        - sync_loss
+        - confidence_score
+        - temporal_consistency
+        - quality_grade
+        - processing_time
+        - face_detection_confidence
+      properties:
+        sync_loss:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Synchronization loss metric (lower is better, target <0.2)
+          example: 0.18
+        confidence_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Confidence score (higher is better, target >0.8)
+          example: 0.85
+        temporal_consistency:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Frame-to-frame stability
+          example: 0.92
+        quality_grade:
+          type: string
+          enum: ["professional", "good", "acceptable", "poor"]
+          description: Overall quality assessment
+          example: "good"
+        quality_description:
+          type: string
+          description: Quality description in Turkish
+          example: "İyi senkronizasyon kalitesi"
+        processing_time:
+          type: number
+          format: float
+          description: Processing time in seconds
+          example: 125.7
+        face_detection_confidence:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Average face detection confidence
+          example: 0.89
+        is_professional_quality:
+          type: boolean
+          description: Whether metrics meet professional standards
+          example: false
+
+    FaceDetectionResult:
+      type: object
+      required:
+        - frame_number
+        - timestamp
+        - x
+        - y
+        - width
+        - height
+        - confidence
+        - face_size
+        - detection_method
+      properties:
+        frame_number:
+          type: integer
+          description: Frame index in video
+          example: 1250
+        timestamp:
+          type: number
+          format: float
+          description: Time position in seconds
+          example: 52.08
+        x:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Normalized left edge of face bounding box
+          example: 0.35
+        y:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Normalized top edge of face bounding box
+          example: 0.25
+        width:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Normalized width of face bounding box
+          example: 0.3
+        height:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Normalized height of face bounding box
+          example: 0.4
+        confidence:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Detection confidence score
+          example: 0.94
+        face_size:
+          type: integer
+          description: Face area in pixels
+          example: 7680
+        detection_method:
+          type: string
+          enum: ["mediapipe", "opencv", "mtcnn"]
+          description: Method used for detection
+          example: "mediapipe"
+        mouth_region:
+          type: array
+          items:
+            type: integer
+          minItems: 4
+          maxItems: 4
+          nullable: true
+          description: Mouth bounding box [x, y, width, height]
+          example: [450, 320, 80, 40]
+        face_angle:
+          type: number
+          format: float
+          minimum: -180.0
+          maximum: 180.0
+          nullable: true
+          description: Head rotation angle in degrees
+          example: -5.2
+        lighting_quality:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          nullable: true
+          description: Lighting quality assessment
+          example: 0.78
+        blur_score:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          nullable: true
+          description: Image sharpness score
+          example: 0.85
+        suitable_for_lip_sync:
+          type: boolean
+          description: Whether detection is suitable for lip sync
+          example: true
+        quality_description:
+          type: string
+          description: Quality description in Turkish
+          example: "Mükemmel yüz tespiti"
+
+    FaceAnalysisRequest:
+      type: object
+      required:
+        - video_path
+      properties:
+        video_path:
+          type: string
+          description: Path to video file for analysis
+          example: "/uploads/video.mp4"
+        detection_method:
+          type: string
+          enum: ["mediapipe", "opencv", "mtcnn"]
+          default: "mediapipe"
+          description: Face detection method to use
+        sample_frames:
+          type: integer
+          default: 50
+          description: Number of frames to analyze (0 for all frames)
+
+    FaceAnalysisResponse:
+      type: object
+      required:
+        - total_frames
+        - analyzed_frames
+        - faces_detected
+        - suitable_for_processing
+        - average_confidence
+        - recommendations
+      properties:
+        total_frames:
+          type: integer
+          description: Total frames in video
+          example: 1800
+        analyzed_frames:
+          type: integer
+          description: Number of frames analyzed
+          example: 50
+        faces_detected:
+          type: integer
+          description: Frames with face detection
+          example: 47
+        suitable_for_processing:
+          type: boolean
+          description: Whether video is suitable for lip sync
+          example: true
+        average_confidence:
+          type: number
+          format: float
+          description: Average detection confidence
+          example: 0.89
+        detection_rate:
+          type: number
+          format: float
+          description: Percentage of frames with faces detected
+          example: 0.94
+        quality_assessment:
+          type: string
+          enum: ["excellent", "good", "acceptable", "poor"]
+          example: "good"
+        recommendations:
+          type: array
+          items:
+            type: string
+          description: Processing recommendations in Turkish
+          example: 
+            - "Video kalitesi lip sync için uygun"
+            - "MediaPipe algılama önerilir"
+
+    QualityValidationRequest:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: string
+          description: Task ID to validate
+          example: "lip-sync-12345"
+        strict_validation:
+          type: boolean
+          default: false
+          description: Use strict professional quality thresholds
+
+    QualityValidationResponse:
+      type: object
+      required:
+        - task_id
+        - validation_result
+        - quality_metrics
+        - meets_professional_standards
+      properties:
+        task_id:
+          type: string
+          example: "lip-sync-12345"
+        validation_result:
+          type: string
+          enum: ["passed", "warning", "failed"]
+          example: "passed"
+        quality_metrics:
+          $ref: '#/components/schemas/SyncQualityMetrics'
+        meets_professional_standards:
+          type: boolean
+          description: Whether output meets professional quality
+          example: false
+        improvement_suggestions:
+          type: array
+          items:
+            type: string
+          description: Suggestions for quality improvement in Turkish
+          example:
+            - "GPU hızlandırma kullanarak kalite artırılabilir"
+            - "Daha yüksek çözünürlük ile işleme önerilir"
+        fallback_options:
+          type: array
+          items:
+            type: string
+          description: Alternative processing options
+          example:
+            - "CPU fallback ile tekrar deneyebilirsiniz"
+            - "Kalite seviyesini 'acceptable' olarak ayarlayabilirsiniz"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error type identifier
+          example: "validation_error"
+        message:
+          type: string
+          description: Human-readable error message in Turkish
+          example: "Video dosyası bulunamadı"
+        details:
+          type: object
+          description: Additional error context
+          properties:
+            field:
+              type: string
+              example: "video_path"
+            constraint:
+              type: string
+              example: "File must exist and be readable"
+            suggestion:
+              type: string
+              example: "Lütfen geçerli bir video dosyası seçin"
+
+security: []
+
+tags:
+  - name: Lip Synchronization
+    description: Professional lip sync processing operations
+  - name: Face Detection
+    description: Face detection and analysis operations  
+  - name: Quality Control
+    description: Quality validation and metrics operations

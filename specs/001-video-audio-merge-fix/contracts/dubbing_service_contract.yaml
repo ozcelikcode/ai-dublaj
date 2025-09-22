@@ -1,0 +1,625 @@
+openapi: 3.0.3
+info:
+  title: Enhanced Dubbing Service API
+  description: |
+    Complete dubbing pipeline API with professional Wav2Lip integration.
+    Supports seamless real-time dubbing with perfect audio-visual synchronization.
+  version: 1.2.0
+  contact:
+    name: Dubbing System API
+    url: http://localhost:8000
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+paths:
+  /api/dubbing/process:
+    post:
+      summary: Start comprehensive dubbing process
+      description: |
+        Initiates full dubbing pipeline: YouTube download → Whisper transcription → 
+        Translation → TTS generation → Professional Wav2Lip synchronization.
+        Addresses user requirement: "mükemmel bir uyum olmalı" (perfect harmony must exist).
+      operationId: processDubbing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DubbingRequest'
+            example:
+              youtube_url: "https://www.youtube.com/watch?v=example"
+              voice_type: "female"
+              quality_level: "professional"
+              enable_lip_sync: true
+      responses:
+        '202':
+          description: Dubbing process started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DubbingResponse'
+              example:
+                task_id: "dubbing-67890"
+                status: "processing"
+                message: "Dublaj işlemi başlatıldı"
+                estimated_duration: 300
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/dubbing/status/{task_id}:
+    get:
+      summary: Get comprehensive dubbing status
+      description: |
+        Returns detailed status including current pipeline stage, progress, 
+        quality metrics, and estimated completion time.
+      operationId: getDubbingStatus
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "dubbing-67890"
+      responses:
+        '200':
+          description: Status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DubbingStatus'
+              example:
+                task_id: "dubbing-67890"
+                status: "processing"
+                progress: 0.65
+                current_step: "Wav2Lip ile ağız hareketleri senkronize ediliyor..."
+                pipeline_stage: "lip_syncing"
+                created_at: "2025-09-10T14:30:00Z"
+                updated_at: "2025-09-10T14:35:00Z"
+                estimated_completion: "2025-09-10T14:40:00Z"
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/dubbing/download/{task_id}:
+    get:
+      summary: Download completed dubbed video
+      description: |
+        Downloads the final dubbed video with professional lip synchronization.
+        Only available when status is "completed" and quality validation passed.
+      operationId: downloadDubbedVideo
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "dubbing-67890"
+      responses:
+        '200':
+          description: Video file download
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Video not found or not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Video has been cleaned up (expired)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/dubbing/cancel/{task_id}:
+    post:
+      summary: Cancel running dubbing process
+      description: |
+        Cancels a running dubbing process and cleans up temporary files.
+      operationId: cancelDubbing
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "dubbing-67890"
+      responses:
+        '200':
+          description: Process cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Cannot cancel completed task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/dubbing/cleanup/{task_id}:
+    delete:
+      summary: Clean up task resources
+      description: |
+        Removes task data and associated files. 
+        Used for resource management after video download.
+      operationId: cleanupTask
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "dubbing-67890"
+      responses:
+        '200':
+          description: Cleanup completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Task temizlendi"
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/dubbing/tasks:
+    get:
+      summary: List all dubbing tasks (admin)
+      description: |
+        Returns list of all dubbing tasks for administrative purposes.
+        Includes status, progress, and resource usage information.
+      operationId: getAllTasks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["processing", "completed", "failed", "cancelled"]
+          description: Filter tasks by status
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+          description: Maximum number of tasks to return
+      responses:
+        '200':
+          description: Tasks retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListResponse'
+
+components:
+  schemas:
+    DubbingRequest:
+      type: object
+      required:
+        - youtube_url
+      properties:
+        youtube_url:
+          type: string
+          format: uri
+          description: YouTube video URL to process
+          example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        voice_type:
+          type: string
+          enum: ["female", "male"]
+          default: "female"
+          description: Turkish TTS voice type
+        quality_level:
+          type: string
+          enum: ["professional", "good", "acceptable"]
+          default: "good"
+          description: Target processing quality level
+        enable_lip_sync:
+          type: boolean
+          default: true
+          description: Enable Wav2Lip lip synchronization
+        enhance_quality:
+          type: boolean
+          default: true
+          description: Enable Real-ESRGAN quality enhancement
+        preserve_background_audio:
+          type: boolean
+          default: false
+          description: Mix Turkish audio with reduced background audio
+        transcription_language:
+          type: string
+          default: "en"
+          description: Expected language for Whisper transcription
+        priority:
+          type: string
+          enum: ["low", "normal", "high"]
+          default: "normal"
+          description: Processing priority level
+
+    DubbingResponse:
+      type: object
+      required:
+        - task_id
+        - status
+        - message
+      properties:
+        task_id:
+          type: string
+          description: Unique task identifier
+          example: "dubbing-67890"
+        status:
+          $ref: '#/components/schemas/DubbingStatusEnum'
+        message:
+          type: string
+          description: Status message in Turkish
+          example: "Dublaj işlemi başlatıldı"
+        estimated_duration:
+          type: integer
+          description: Estimated processing time in seconds
+          example: 300
+        pipeline_stages:
+          type: array
+          items:
+            type: string
+          description: Processing stages that will be executed
+          example:
+            - "Video indirme"
+            - "Whisper transkripsiyonu" 
+            - "Türkçe çeviri"
+            - "TTS ses üretimi"
+            - "Wav2Lip senkronizasyonu"
+            - "Kalite iyileştirme"
+
+    DubbingStatus:
+      type: object
+      required:
+        - task_id
+        - status
+        - progress
+        - current_step
+        - created_at
+        - updated_at
+      properties:
+        task_id:
+          type: string
+          example: "dubbing-67890"
+        status:
+          $ref: '#/components/schemas/DubbingStatusEnum'
+        progress:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          description: Overall progress (0.0 to 1.0)
+          example: 0.65
+        current_step:
+          type: string
+          description: Current processing step in Turkish
+          example: "Wav2Lip ile ağız hareketleri senkronize ediliyor..."
+        pipeline_stage:
+          type: string
+          enum: [
+            "downloading",
+            "transcribing", 
+            "translating",
+            "generating_tts",
+            "lip_syncing",
+            "enhancing_quality",
+            "optimizing"
+          ]
+          description: Current pipeline stage
+          example: "lip_syncing"
+        created_at:
+          type: string
+          format: date-time
+          description: Task creation time
+          example: "2025-09-10T14:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Last status update time
+          example: "2025-09-10T14:35:00Z"
+        estimated_completion:
+          type: string
+          format: date-time
+          nullable: true
+          description: Estimated completion time
+          example: "2025-09-10T14:40:00Z"
+        output_file:
+          type: string
+          nullable: true
+          description: Path to output file (when completed)
+          example: "/downloads/dubbed_67890_optimized.mp4"
+        error_message:
+          type: string
+          nullable: true
+          description: Error message if processing failed
+        video_info:
+          type: object
+          nullable: true
+          description: Information about the source video
+          properties:
+            title:
+              type: string
+              example: "Example Video Title"
+            duration:
+              type: number
+              format: float
+              example: 180.5
+            resolution:
+              type: string
+              example: "1280x720"
+            fps:
+              type: number
+              format: float
+              example: 30.0
+        processing_metrics:
+          type: object
+          nullable: true
+          description: Processing performance metrics
+          properties:
+            transcription_time:
+              type: number
+              format: float
+              description: Whisper transcription time in seconds
+              example: 45.2
+            translation_time:
+              type: number
+              format: float
+              description: Translation processing time in seconds
+              example: 12.8
+            tts_generation_time:
+              type: number
+              format: float
+              description: TTS audio generation time in seconds
+              example: 67.3
+            lip_sync_time:
+              type: number
+              format: float
+              description: Wav2Lip processing time in seconds
+              example: 125.7
+            total_processing_time:
+              type: number
+              format: float
+              description: Total processing time in seconds
+              example: 251.0
+        quality_metrics:
+          type: object
+          nullable: true
+          description: Quality assessment results
+          properties:
+            sync_loss:
+              type: number
+              format: float
+              description: Lip sync quality loss (lower is better)
+              example: 0.18
+            confidence_score:
+              type: number
+              format: float
+              description: Overall confidence score
+              example: 0.85
+            quality_grade:
+              type: string
+              enum: ["professional", "good", "acceptable", "poor"]
+              example: "good"
+            quality_description:
+              type: string
+              description: Quality description in Turkish
+              example: "İyi senkronizasyon kalitesi"
+            meets_professional_standards:
+              type: boolean
+              example: false
+        subtitle_info:
+          type: object
+          nullable: true
+          description: Subtitle processing information
+          properties:
+            source:
+              type: string
+              enum: ["youtube_auto", "whisper", "youtube_manual", "fallback"]
+              description: Source of subtitle data
+              example: "whisper"
+            segment_count:
+              type: integer
+              description: Number of subtitle segments processed
+              example: 25
+            total_characters:
+              type: integer
+              description: Total characters in subtitles
+              example: 1250
+            language_detected:
+              type: string
+              description: Detected source language
+              example: "en"
+
+    DubbingStatusEnum:
+      type: string
+      enum:
+        - "processing"
+        - "completed"
+        - "failed"
+        - "cancelled"
+      description: Overall dubbing process status
+
+    CancelResponse:
+      type: object
+      required:
+        - task_id
+        - message
+        - cancelled_at
+      properties:
+        task_id:
+          type: string
+          example: "dubbing-67890"
+        message:
+          type: string
+          description: Cancellation message in Turkish
+          example: "İşlem başarıyla iptal edildi"
+        cancelled_at:
+          type: string
+          format: date-time
+          description: Cancellation timestamp
+          example: "2025-09-10T14:35:30Z"
+        cleanup_completed:
+          type: boolean
+          description: Whether temporary files were cleaned up
+          example: true
+
+    TaskListResponse:
+      type: object
+      required:
+        - tasks
+        - total_count
+        - page_info
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskSummary'
+        total_count:
+          type: integer
+          description: Total number of tasks matching filter
+          example: 25
+        page_info:
+          type: object
+          properties:
+            has_more:
+              type: boolean
+              description: Whether more tasks are available
+              example: false
+            next_cursor:
+              type: string
+              nullable: true
+              description: Cursor for pagination
+              example: null
+
+    TaskSummary:
+      type: object
+      required:
+        - task_id
+        - status
+        - progress
+        - created_at
+        - updated_at
+      properties:
+        task_id:
+          type: string
+          example: "dubbing-67890"
+        status:
+          $ref: '#/components/schemas/DubbingStatusEnum'
+        progress:
+          type: number
+          format: float
+          example: 0.65
+        current_step:
+          type: string
+          example: "Wav2Lip ile ağız hareketleri senkronize ediliyor..."
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-09-10T14:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-09-10T14:35:00Z"
+        youtube_url:
+          type: string
+          description: Original YouTube URL
+          example: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        voice_type:
+          type: string
+          example: "female"
+        quality_level:
+          type: string
+          example: "good"
+        file_size:
+          type: integer
+          nullable: true
+          description: Output file size in bytes (when completed)
+          example: 45678901
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error type identifier
+          example: "invalid_youtube_url"
+        message:
+          type: string
+          description: Human-readable error message in Turkish
+          example: "Geçersiz YouTube URL'si"
+        details:
+          type: object
+          description: Additional error context
+          properties:
+            field:
+              type: string
+              example: "youtube_url"
+            constraint:
+              type: string
+              example: "Must be a valid YouTube URL"
+            suggestion:
+              type: string
+              example: "Lütfen geçerli bir YouTube video bağlantısı girin"
+            error_code:
+              type: string
+              example: "INVALID_URL_FORMAT"
+        task_id:
+          type: string
+          nullable: true
+          description: Task ID if error occurred during processing
+          example: "dubbing-67890"
+        timestamp:
+          type: string
+          format: date-time
+          description: Error occurrence time
+          example: "2025-09-10T14:32:15Z"
+
+security: []
+
+tags:
+  - name: Dubbing Process
+    description: Complete dubbing pipeline operations
+  - name: Task Management
+    description: Task status and lifecycle management
+  - name: File Operations
+    description: Video download and cleanup operations

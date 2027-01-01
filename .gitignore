@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration
+.env
+
+# macOS
+.DS_Store
+
+# Runtime data
+/logs/*
+/uploads/*
+/downloads/*
+!/logs/.gitkeep
+!/uploads/.gitkeep
+!/downloads/.gitkeep
+/temp_sync/
+
+# Model weights
+/models/
